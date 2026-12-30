@@ -1,0 +1,7 @@
+when2call-*/
+*.zip
+*.safetensors
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+resume_entry.tex
