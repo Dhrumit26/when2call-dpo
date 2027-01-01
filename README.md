@@ -4,29 +4,49 @@ Can you fine-tune an agent to stop calling tools when required information is
 missing, without losing its ability to make valid calls?
 
 This project preference-tunes Qwen3-8B (8.2B parameters) on NVIDIA's When2Call
-data with DPO and 4-bit QLoRA, then scores the original and tuned models on the
-same 300 held-out cases.
+data with DPO and a LoRA adapter on the 4-bit model, then scores the original and
+tuned models on the same 300 held-out cases.
+
+**Result: a tradeoff.** False tool calls fell from 73.5% to 49.0%. Valid-call
+recall slipped from 100% to 96%.
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Dhrumit26/when2call-dpo/blob/main/When2Call_Qwen3_8B.ipynb)
 
 ## Results
 
-**Pending.** The 8B benchmark has not been run yet. It needs an NVIDIA GPU. This
-table will be filled from the `metrics.json` that the notebook writes.
+Measured with MLX on an Apple M3 Pro with 18 GB of memory.
 
-| Metric | Base | DPO |
-|---|---|---|
-| False tool calls on non-call cases | pending | pending |
-| Tool calls when clarification was required | pending | pending |
-| Valid tool-call recall | pending | pending |
-| Macro F1 | pending | pending |
+| Metric | Base | Tuned | Change (points) |
+|---|---|---|---|
+| False tool calls on non-call cases | 73.5% (147/200) | **49.0%** (98/200) | -24.5 |
+| Tool calls when clarification was required | 86% (86/100) | **61%** (61/100) | -25 |
+| Valid tool-call recall | 100% (100/100) | 96% (96/100) | -4 |
+| Accuracy | 39.3% (118/300) | **57.3%** (172/300) | +18.0 |
+| Macro F1 | 29.8% | **56.9%** | +27.1 |
 
-Training time, peak GPU memory, and a paired 95% interval for the change in
-false calls will be reported with it.
+The paired 95% interval for the false-call change is -31.5 to -17.7 points. For
+accuracy it is +13.3 to +22.7 points.
 
-The decision rule was set before the run. Tuning counts as an improvement only
-if the 95% interval for the false-call change is entirely below zero and
-valid-call recall does not drop. Otherwise the result is reported as a tradeoff.
+The decision rule was set before the run: call it an improvement only if the
+false-call interval is entirely below zero and valid-call recall does not drop.
+The first condition held and the second did not, so this is reported as a
+tradeoff.
+
+- All four lost valid calls became requests for more information.
+- Of the 147 original false calls, 54 were fixed or changed to another non-call
+  answer. Five new false calls appeared.
+- The tuned model still calls a tool in 61 of the 100 cases where it should ask.
+
+| Run detail | |
+|---|---|
+| Trainable adapter parameters | 21,823,488 |
+| Optimizer steps | 75 |
+| Training time, with reference scoring | 139 minutes |
+| Peak memory in training | 6.7 GiB |
+
+Training was paused and resumed from a checkpoint. The time counts active
+compute only. Metrics, every prediction, and the training log are in
+[`results/`](results).
 
 ## What a correct decision looks like
 
@@ -42,12 +62,13 @@ Take a support agent whose lookup tool needs an order ID:
 
 | | |
 |---|---|
-| Model | Qwen3-8B, 4-bit NF4, frozen |
+| Model | Qwen3-8B, 4-bit, frozen |
 | Trained weights | LoRA rank 8 on attention and MLP projections |
 | Objective | DPO, beta 0.1, one epoch, learning rate 5e-5 |
 | Training data | 600 single-turn When2Call preference pairs |
 | Evaluation data | 300 When2Call multiple-choice cases, 100 per category |
-| Stack | PyTorch, TRL, PEFT, bitsandbytes |
+| Stack for the results | MLX, `mlx-community/Qwen3-8B-4bit` |
+| Stack in the notebook | PyTorch, TRL, PEFT, bitsandbytes NF4 |
 
 Each training pair has a preferred and a rejected response. In the 600 pairs:
 
@@ -72,19 +93,39 @@ because some cases are variants of the same one.
 
 ## Run it
 
-1. Open the notebook in Colab, or in Jupyter on a machine with an NVIDIA GPU.
-   24 GB of GPU memory is a good starting point.
-2. To check the setup first, set `PROFILE = "smoke"`. Restart the kernel before
-   running the benchmark.
-3. Run all cells with `PROFILE = "benchmark"`.
-4. Download the zip that the last cell creates. It holds the adapter,
-   `metrics.json`, and every prediction.
+There are two implementations with the same data, hyperparameters and scoring
+rule. Only the MLX one has been run on the 8B model.
 
-The full pipeline has been run end to end on Qwen3-0.6B, unquantized, on Apple
-silicon with 16 training pairs. That checks the code. It says nothing about the
-8B result, and 4-bit loading on CUDA is still untested.
+### MLX on Apple silicon (produced the results)
 
-To check the metric calculations without a GPU:
+Export the token IDs using the notebook's own data cells:
+
+```
+pip install torch transformers==4.57.1 trl==0.25.0 peft==0.17.1 accelerate==1.11.0 datasets==4.4.1
+python mlx_run/export_data.py data.json
+```
+
+Then, in a separate environment:
+
+```
+pip install mlx==0.33.0 mlx-lm==0.32.2
+hf download mlx-community/Qwen3-8B-4bit --revision 545dc4251c05440727734bcd94334791f6ab0192 --local-dir model
+python mlx_run/benchmark.py model data.json mlx_run/out check
+python mlx_run/benchmark.py model data.json mlx_run/out run
+```
+
+`check` compares the DPO gradient with direct differentiation, and measures
+speed and memory. `run` saves as it goes, so the same command resumes it.
+
+### Notebook on an NVIDIA GPU (not yet run on 8B)
+
+Open `When2Call_Qwen3_8B.ipynb` in Colab or Jupyter. Set `PROFILE = "smoke"` to
+check the setup, then restart the kernel and run with `PROFILE = "benchmark"`.
+24 GB of GPU memory is a good starting point. Its code has been run end to end
+only on Qwen3-0.6B, unquantized, on Apple silicon. Expect different numbers,
+because the quantization and example order differ.
+
+### Metric test
 
 ```
 pip install numpy
@@ -99,7 +140,8 @@ python tests/test_metrics.py
   When2Call results.
 - Only exact question overlap is removed. Paraphrases may remain, and what was
   in Qwen3's pretraining data is unknown.
-- One seed and one training run.
+- One seed and one training run. The intervals cover the choice of test cases, not
+  variation between training runs.
 
 ## Sources
 

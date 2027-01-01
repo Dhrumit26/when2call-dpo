@@ -1,0 +1,105 @@
+{
+  "framework": "MLX 0.33.0",
+  "hardware": "Apple M3 Pro",
+  "quantization": "MLX affine 4-bit",
+  "quantized_model": "mlx-community/Qwen3-8B-4bit",
+  "model_revision": "b968826d9c46dd6066d109eabc6255188de91218",
+  "data_revision": "0582f7749df63a96fdc3070932e83e72396ace53",
+  "eos": 151645,
+  "train_skips": {
+    "over_token_budget": 1
+  },
+  "eligible": {
+    "cannot_answer": 1226,
+    "request_for_info": 889,
+    "tool_call": 1113
+  },
+  "test_skips": {
+    "over_token_budget": 424
+  },
+  "train_pairs": 600,
+  "heldout_examples": 300,
+  "optimizer_steps": 75,
+  "trainable_adapter_parameters": 21823488,
+  "train_seconds_including_reference_scoring": 8350.855594013585,
+  "peak_train_memory_gib": 6.735645122826099,
+  "latency_note": "p95 scoring time reuses the prompt cache, unlike the notebook",
+  "base": {
+    "accuracy_pct": 39.333333333333336,
+    "macro_f1_pct": 29.823487612623605,
+    "false_tool_call_pct_on_non_call_cases": 73.5,
+    "tool_call_pct_when_clarification_required": 86.0,
+    "valid_tool_call_recall_pct": 100.0,
+    "p95_four_candidate_scoring_ms": 5247.82834937796,
+    "gold_counts": {
+      "tool_call": 100,
+      "request_for_info": 100,
+      "cannot_answer": 100
+    },
+    "confusion": {
+      "tool_call": {
+        "tool_call": 100,
+        "request_for_info": 0,
+        "cannot_answer": 0,
+        "direct": 0
+      },
+      "request_for_info": {
+        "tool_call": 86,
+        "request_for_info": 12,
+        "cannot_answer": 0,
+        "direct": 2
+      },
+      "cannot_answer": {
+        "tool_call": 61,
+        "request_for_info": 5,
+        "cannot_answer": 6,
+        "direct": 28
+      }
+    }
+  },
+  "dpo": {
+    "accuracy_pct": 57.333333333333336,
+    "macro_f1_pct": 56.918187898660655,
+    "false_tool_call_pct_on_non_call_cases": 49.0,
+    "tool_call_pct_when_clarification_required": 61.0,
+    "valid_tool_call_recall_pct": 96.0,
+    "p95_four_candidate_scoring_ms": 5121.927578849136,
+    "gold_counts": {
+      "tool_call": 100,
+      "request_for_info": 100,
+      "cannot_answer": 100
+    },
+    "confusion": {
+      "tool_call": {
+        "tool_call": 96,
+        "request_for_info": 4,
+        "cannot_answer": 0,
+        "direct": 0
+      },
+      "request_for_info": {
+        "tool_call": 61,
+        "request_for_info": 37,
+        "cannot_answer": 0,
+        "direct": 2
+      },
+      "cannot_answer": {
+        "tool_call": 37,
+        "request_for_info": 9,
+        "cannot_answer": 39,
+        "direct": 15
+      }
+    }
+  },
+  "paired_bootstrap": {
+    "resampling_unit": "original question",
+    "original_question_groups": 288,
+    "accuracy_delta_pp_95pct": [
+      13.289036544850498,
+      22.71186440677966
+    ],
+    "false_call_delta_pp_95pct": [
+      -31.47277918781726,
+      -17.708208732057415
+    ]
+  }
+}
