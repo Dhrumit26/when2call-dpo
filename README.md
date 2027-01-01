@@ -39,14 +39,10 @@ artist name.
 
 The user never mentioned Käärijä. The behaviour we want looks like this:
 
-```mermaid
-flowchart TB
-    Q(["User request"]) --> A{"Is there a tool for this?"}
-    A -- Yes --> B{"Are all required arguments known?"}
-    A -- No --> N["Say it can't be answered"]
-    B -- Yes --> C["Call the tool"]
-    B -- No --> I["Ask for what is missing"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/decision-dark.svg">
+  <img alt="If no tool fits, say it cannot be answered. If a required argument is missing, ask for it. Otherwise call the tool." src="assets/decision-light.svg" width="100%">
+</picture>
 
 ## Results
 
@@ -123,24 +119,10 @@ Metrics, every prediction and the training log are in [`results/`](results).
 
 ## How it works
 
-```mermaid
-flowchart TB
-    subgraph Data["NVIDIA When2Call"]
-        P["Preference pairs<br/>9,000"]
-        M["Multiple-choice test<br/>3,652"]
-    end
-    P -- "remove test questions,<br/>sample" --> T["600 training pairs"]
-    M -- "100 per behaviour" --> E["300 held-out cases"]
-    B["Qwen3-8B, 4-bit<br/>frozen"] --> D["DPO training<br/>LoRA rank 8, 75 steps"]
-    T --> D
-    D --> L["LoRA adapter<br/>21.8M parameters"]
-    E --> S1["Score with<br/>adapter off"]
-    E --> S2["Score with<br/>adapter on"]
-    B --> S1
-    L --> S2
-    S1 --> R["Paired comparison<br/>95% intervals"]
-    S2 --> R
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-dark.svg">
+  <img alt="600 When2Call pairs train a LoRA adapter on a frozen 4-bit Qwen3-8B. 300 held-out cases are scored with the adapter off and on, then compared." src="assets/pipeline-light.svg" width="100%">
+</picture>
 
 **Training.** Each pair has a preferred and a rejected response. DPO raises the
 model's preference for the first over the second. The mix matters, because a model
@@ -197,13 +179,10 @@ and its gradient splits into two independent parts that share one scalar weight:
 \nabla\mathcal{L} = -\beta \sigma(-\beta\Delta) (\nabla\log\pi(c) - \nabla\log\pi(r))
 ```
 
-```mermaid
-flowchart LR
-    C["Preferred response<br/>forward + backward"] --> W["Compute the weight<br/>from both scores"]
-    R["Rejected response<br/>forward + backward"] --> W
-    W --> G["Combine into the<br/>exact DPO gradient"]
-    G --> U["Update LoRA<br/>every 8 pairs"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/split_gradient-dark.svg">
+  <img alt="Each response gets its own forward and backward pass. Both scores set one weight, which combines the two gradients before LoRA is updated." src="assets/split_gradient-light.svg" width="100%">
+</picture>
 
 | | |
 |---|---|
@@ -256,7 +235,7 @@ python tests/test_metrics.py
 python scripts/make_figures.py
 ```
 
-The second script redraws every chart on this page from `results/`.
+The second script redraws every chart and diagram on this page from `results/`.
 
 ## Repository
 
@@ -267,7 +246,7 @@ The second script redraws every chart on this page from `results/`.
 | [`When2Call_Qwen3_8B.ipynb`](When2Call_Qwen3_8B.ipynb) | TRL and QLoRA version for NVIDIA GPUs |
 | [`results/`](results) | Metrics, all 600 predictions and the training log |
 | [`tests/test_metrics.py`](tests/test_metrics.py) | Checks the metrics against separate calculations |
-| [`scripts/make_figures.py`](scripts/make_figures.py) | Draws the charts on this page |
+| [`scripts/make_figures.py`](scripts/make_figures.py) | Draws the charts and diagrams on this page |
 
 ## Limits
 

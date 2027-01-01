@@ -55,6 +55,24 @@ class Figure:
         self.parts.append(f'<path d="{d}" fill="none" stroke="{self.c[color]}" stroke-width="{width}" '
                           f'stroke-linejoin="round" stroke-linecap="round" opacity="{opacity}"/>')
 
+    def box(self, x, y, w, h, lines, accent=None):
+        """Diagram node: a bold first line, then quieter detail lines."""
+        self.parts.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{self.c["panel"]}" '
+                          f'stroke="{self.c[accent or "axis"]}" stroke-width="{2 if accent else 1}"/>')
+        first = y + h / 2 + 5 - 10 * (len(lines) - 1)
+        for i, line in enumerate(lines):
+            self.text(x + w / 2, first + 20 * i, line, 14 if i == 0 else 13, "ink2" if i else "ink",
+                      400 if i else 600, "middle")
+
+    def arrow(self, *points, label=None, at=None):
+        (x1, y1), (x2, y2) = points[-2:]
+        self.path(points, "ink2", 1.5)
+        dx, dy = (x2 > x1) - (x2 < x1), (y2 > y1) - (y2 < y1)
+        left, right = ((x2 - 7 * dx + 4 * side * dy, y2 - 7 * dy + 4 * side * dx) for side in (-1, 1))
+        self.path([left, (x2, y2), right], "ink2", 1.5)
+        if label:
+            self.text(*at, label, 13, "ink2", 600, "middle")
+
     def heading(self, title, subtitle):
         self.text(24, 34, title, 19, weight=600)
         self.text(24, 57, subtitle, 14, "ink2")
@@ -224,9 +242,67 @@ def learning(theme):
     return f
 
 
+def decision(theme):
+    f = Figure(theme, 236, "When an agent should call a tool, ask for information, or say it cannot answer")
+    f.box(24, 32, 124, 60, ["User request"])
+    f.box(196, 32, 206, 60, ["Is there a tool for this?"])
+    f.box(456, 32, 214, 60, ["Required inputs known?"])
+    f.box(724, 32, 132, 60, ["Call the tool"], "tool_call")
+    f.box(196, 148, 206, 60, ["Say it can't be answered"], "cannot_answer")
+    f.box(456, 148, 214, 60, ["Ask for what is missing"], "request_for_info")
+    f.arrow((150, 62), (192, 62))
+    f.arrow((404, 62), (452, 62), label="Yes", at=(427, 52))
+    f.arrow((672, 62), (720, 62), label="Yes", at=(695, 52))
+    f.arrow((299, 94), (299, 144), label="No", at=(316, 124))
+    f.arrow((563, 94), (563, 144), label="No", at=(580, 124))
+    return f
+
+
+def pipeline(theme):
+    f = Figure(theme, 372, "Experiment pipeline from the When2Call data to the paired comparison")
+    w, h = 184, 72
+    col = [24 + i * (w + 32) for i in range(4)]
+    top, middle, bottom = 24, 148, 276
+    f.box(col[0], top, w, h, ["When2Call training", "9,000 preference pairs"])
+    f.box(col[1], top, w, h, [f"{metrics['train_pairs']} training pairs", "test questions removed"])
+    f.box(col[2], top, w, h, ["DPO training", f"LoRA rank 8, {metrics['optimizer_steps']} steps"])
+    f.box(col[3], top, w, h, ["LoRA adapter", f"{metrics['trainable_adapter_parameters'] / 1e6:.1f}M parameters"], "tool_call")
+    f.box(col[2], middle, w, h, ["Qwen3-8B", "4-bit, frozen"])
+    f.box(col[0], bottom, w, h, ["When2Call test", "3,652 cases"])
+    f.box(col[1], bottom, w, h, [f"{metrics['heldout_examples']} held-out cases", "100 per behaviour"])
+    f.box(col[2], bottom, w, h, ["Score every case", "adapter off, then on"])
+    f.box(col[3], bottom, w, h, ["Paired comparison", "95% intervals"])
+    for y in (top, bottom):
+        for i in range(3):
+            f.arrow((col[i] + w + 2, y + h / 2), (col[i + 1] - 4, y + h / 2))
+    center = col[2] + w / 2
+    f.arrow((center, middle - 2), (center, top + h + 4))
+    f.arrow((center, middle + h + 2), (center, bottom - 4))
+    right = col[3] + w / 2
+    f.arrow((right, top + h + 2), (right, bottom - 28), (center + 50, bottom - 28), (center + 50, bottom - 4))
+    return f
+
+
+def split_gradient(theme):
+    f = Figure(theme, 220, "The preferred and rejected responses are processed one at a time, then combined")
+    w = 184
+    col = [24 + i * (w + 32) for i in range(4)]
+    f.box(col[0], 24, w, 72, ["1. Preferred response", "forward and backward"])
+    f.box(col[0], 124, w, 72, ["2. Rejected response", "forward and backward"])
+    f.box(col[1], 74, w, 72, ["3. Weight", "from both scores"])
+    f.box(col[2], 74, w, 72, ["4. Exact gradient", "weighted difference"], "tool_call")
+    f.box(col[3], 74, w, 72, ["5. Update LoRA", "every 8 pairs"])
+    bend = col[0] + w + 14
+    f.arrow((col[0] + w + 2, 60), (bend, 60), (bend, 98), (col[1] - 4, 98))
+    f.arrow((col[0] + w + 2, 160), (bend, 160), (bend, 122), (col[1] - 4, 122))
+    for i in (1, 2):
+        f.arrow((col[i] + w + 2, 110), (col[i + 1] - 4, 110))
+    return f
+
+
 if __name__ == "__main__":
     (ROOT / "assets").mkdir(exist_ok=True)
-    for draw in (summary, before_after, behaviour, fate, intervals, learning):
+    for draw in (summary, before_after, behaviour, fate, intervals, learning, decision, pipeline, split_gradient):
         for theme in THEMES:
             (ROOT / f"assets/{draw.__name__}-{theme}.svg").write_text(draw(theme).svg())
     print("Figures written to assets/")
