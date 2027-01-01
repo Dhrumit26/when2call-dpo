@@ -40,12 +40,12 @@ artist name.
 The user never mentioned Käärijä. The behaviour we want looks like this:
 
 ```mermaid
-flowchart LR
-    Q([User request]) --> A{"Is there a tool<br/>for this?"}
-    A -- No --> N["Say it can't<br/>be answered"]
-    A -- Yes --> B{"Are all required<br/>arguments known?"}
-    B -- No --> I["Ask for what<br/>is missing"]
+flowchart TB
+    Q(["User request"]) --> A{"Is there a tool for this?"}
+    A -- Yes --> B{"Are all required arguments known?"}
+    A -- No --> N["Say it can't be answered"]
     B -- Yes --> C["Call the tool"]
+    B -- No --> I["Ask for what is missing"]
 ```
 
 ## Results
@@ -187,11 +187,15 @@ version processes them one at a time and still gets the exact gradient.
 
 For a pair with preferred response $c$ and rejected response $r$, the loss is
 
-$$\mathcal{L} = -\log \sigma(\beta\Delta), \qquad \Delta = \log\frac{\pi(c)}{\pi_{ref}(c)} - \log\frac{\pi(r)}{\pi_{ref}(r)}$$
+```math
+\mathcal{L} = -\log \sigma(\beta\Delta), \qquad \Delta = \log\frac{\pi(c)}{\pi_{ref}(c)} - \log\frac{\pi(r)}{\pi_{ref}(r)}
+```
 
 and its gradient splits into two independent parts that share one scalar weight:
 
-$$\nabla\mathcal{L} = -\beta\,\sigma(-\beta\Delta)\,\big(\nabla\log\pi(c) - \nabla\log\pi(r)\big)$$
+```math
+\nabla\mathcal{L} = -\beta \sigma(-\beta\Delta) (\nabla\log\pi(c) - \nabla\log\pi(r))
+```
 
 ```mermaid
 flowchart LR
