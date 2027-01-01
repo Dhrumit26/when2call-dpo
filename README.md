@@ -264,3 +264,8 @@ The second script redraws every chart and diagram on this page from `results/`.
 - [Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B), Apache 2.0
 - [NVIDIA When2Call](https://huggingface.co/datasets/nvidia/When2Call), CC BY 4.0,
   from Ross et al., [NAACL 2025](https://aclanthology.org/2025.naacl-long.174/)
+
+## License
+
+The code is released under the [MIT License](LICENSE). The model and dataset keep
+their own licenses, listed above.
